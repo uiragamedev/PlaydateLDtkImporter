@@ -28,26 +28,26 @@ function player.update()
 	-- Friction
 	if player.isGrounded then
 		if not playdate.buttonIsPressed( playdate.kButtonLeft | playdate.kButtonRight ) then
-			player.velocity.x = approach(player.velocity.x, 0, live.player_ground_friction)
+			player.velocity.dx = approach(player.velocity.dx, 0, live.player_ground_friction)
 		end
-		player.velocity.y = 0
+		player.velocity.dy = 0
 	else
 		if not playdate.buttonIsPressed( playdate.kButtonLeft | playdate.kButtonRight ) then
-			player.velocity.x = approach(player.velocity.x, 0, live.player_air_friction)
+			player.velocity.dx = approach(player.velocity.dx, 0, live.player_air_friction)
 		end
 
 		if player.bangCeiling then
-			player.velocity.y = 0
+			player.velocity.dy = 0
 		end
 	end
 
 	-- move left/right
 	if playdate.buttonIsPressed( playdate.kButtonLeft ) then
-		player.velocity.x = approach(player.velocity.x, -live.player_speed, live.player_acc)
+		player.velocity.dx = approach(player.velocity.dx, -live.player_speed, live.player_acc)
 		player.sprite:setImageFlip(playdate.graphics.kImageFlippedX)
 	end
 	if playdate.buttonIsPressed( playdate.kButtonRight ) then
-		player.velocity.x = approach(player.velocity.x, live.player_speed, live.player_acc) 
+		player.velocity.dx = approach(player.velocity.dx, live.player_speed, live.player_acc)
 		player.sprite:setImageFlip(playdate.graphics.kImageUnflipped)
 	end
 
@@ -64,7 +64,7 @@ function player.update()
 
 	if player.jumpPressDuration>0 then
 		if playdate.buttonIsPressed( playdate.kButtonA ) then
-			player.velocity.y = live.jump_velocity
+			player.velocity.dy = live.jump_velocity
 			player.jumpPressDuration = player.jumpPressDuration - dt
 		else
 			player.jumpPressDuration = 0
@@ -72,7 +72,7 @@ function player.update()
 	end
 
 	if player.lastJumpPress < live.jump_buffer and player.groundedLast < live.jump_grace then
-		player.velocity.y = live.jump_velocity
+		player.velocity.dy = live.jump_velocity
 		player.isGrounded = false
 
 		player.lastJumpPress = live.jump_buffer
@@ -81,22 +81,22 @@ function player.update()
 	end
 
 	-- Gravity	
-	if player.velocity.y >= 0 then
-		player.velocity.y = math.min( player.velocity.y + live.gravity_down * dt, live.player_max_gravity)
+	if player.velocity.dy >= 0 then
+		player.velocity.dy = math.min( player.velocity.dy + live.gravity_down * dt, live.player_max_gravity)
 	else
-		player.velocity.y = player.velocity.y + live.gravity_up * dt
+		player.velocity.dy = player.velocity.dy + live.gravity_up * dt
 	end
 
-	local goalX = player.sprite.x + player.velocity.x
-	local goalY = player.sprite.y + player.velocity.y
+	local goalX = player.sprite.x + player.velocity.dx
+	local goalY = player.sprite.y + player.velocity.dy
 
 	local _, my = player.sprite:moveWithCollisions( player.sprite.x, goalY)
-	local mx, _ = player.sprite:moveWithCollisions( goalX, player.sprite.y)
+	player.sprite:moveWithCollisions( goalX, player.sprite.y)
 
-	local isGrounded = my~=goalY and player.velocity.y>0
+	local isGrounded = my~=goalY and player.velocity.dy>0
 	player.justLanded = isGrounded and not player.isGrounded
 	player.isGrounded = isGrounded
-	player.bangCeiling = my~=goalY and player.velocity.y<0
+	player.bangCeiling = my~=goalY and player.velocity.dy<0
 
 	-- check exit
 	local left = player.sprite.x
