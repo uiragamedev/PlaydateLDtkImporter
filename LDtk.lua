@@ -50,7 +50,7 @@ LDtk = {}
 local _ldtk_filepath = nil
 local _ldtk_folder = nil
 local _ldtk_filename = nil
-local _ldtk_folder_table = nil
+local _ldtk_folder_table = {}
 local _ldtk_lua_folder = nil
 
 local _ldtk_lua_foldername = "LDtk_lua_levels"
@@ -77,6 +77,14 @@ function LDtk.load( ldtk_file, use_lua_levels )
 		return
 	end
 
+	-- forget the previous world
+	_level_files = {}
+	_levels = {}
+	_level_names = {}
+	_level_rects = {}
+	_tilesets = {}
+	_imageTables = {}
+
 	_ldtk_filepath = ldtk_file
 	_ldtk_folder, _ldtk_filename = _.get_folder_and_filename( ldtk_file )
 	_ldtk_folder_table = _.get_folder_table( _ldtk_folder )
@@ -96,7 +104,7 @@ function LDtk.load( ldtk_file, use_lua_levels )
 	-- simply load the level from the precomputed lua file
 	if _use_lua_levels then
 		print("LDtk Importer will use lua precomputed levels.")
-		local data = playdate.file.run( lua_filename )
+		local data = playdate.file.run( lua_filename ) --[[@as table]]
 
 		_tilesets = data.tilesets
 		_level_files = data.level_files
@@ -249,9 +257,12 @@ function LDtk.export_to_lua_files()
 	for level_name, level_file in pairs(_level_files) do
 		print("LDtk Importer: Export LDtk level", level_name)
 
+		local was_loaded = _levels[ level_name ]
 		LDtk.load_level( level_name )
 		_.export_lua_table( folder.._.get_filename(level_file)..".lua", _levels[ level_name ])
-		LDtk.release_level( level_name )
+		if not was_loaded then
+			LDtk.release_level( level_name )
+		end
 	end
 end
 
@@ -323,7 +334,7 @@ function LDtk.get_entities( level_name, layer_name )
 end
 
 -- return a tilemap for the level
--- @layer_name is optional, if nil then will return the first layer with tiles
+-- @layer_name is optional, if nil then will return the top layer with tiles
 function LDtk.create_tilemap( level_name, layer_name )
 	local layer = _.get_tile_layer( level_name, layer_name )
 	if not layer then return end
@@ -477,7 +488,7 @@ end
 --
 
 function _.get_folder_and_filename( filepath )
-	local folder, filename, extension = filepath:match("(.-)([^/.]-).([^.]+)$")
+	local folder, filename, extension = filepath:match("^(.-)([^/]-)%.([^./]+)$")
 	return folder, filename
 end
 
@@ -745,9 +756,7 @@ function _.load_tileset_imagetable(path, flipped)
 
 	local image_filepath
 	if flipped then
-		local filename = path:match("^.+/(.+)$")
-		local tileset_folder = path:sub(0, -#filename-1)
-		image_filepath = tileset_folder.."flipped-"..filename
+		image_filepath = path:gsub("[^/]+$", "flipped-%0")
 	else
 		image_filepath = path
 	end
@@ -798,11 +807,14 @@ function _.get_tile_layer( level_name, layer_name )
 		return level.layers[ layer_name ]
 	end
 
+	local top_layer
 	for layer_name, layer in pairs(level.layers) do
-		if layer.tiles then
-			return layer
+		if layer.tiles and (not top_layer or layer.zIndex>top_layer.zIndex) then
+			top_layer = layer
 		end
 	end
+
+	return top_layer
 end
 
 -- write the content of a table in a lua file
@@ -843,7 +855,7 @@ function _.export_lua_table( filepath, table_to_export )
 					if type(key) == "number" then
 						file:write("["..tostring(key).."]=")
 					else
-						file:write("[\""..tostring(key).."\"]=")
+						file:write("["..string.format("%q", tostring(key)).."]=")
 					end
 					_write_entry(value, key)
 					file:write(",")
@@ -851,7 +863,7 @@ function _.export_lua_table( filepath, table_to_export )
 			end
 			file:write("}")
 		elseif entry_type=="string" then
-			file:write("\""..tostring(entry).."\"")
+			file:write(string.format("%q", entry))
 		elseif entry_type=="boolean" or entry_type=="number" then
 			file:write(tostring(entry))
 		else
