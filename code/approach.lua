@@ -1,4 +1,4 @@
-function approach(value,target,step)
+function Approach(value,target,step)
 	if value==target then
 		return value, true
 	end

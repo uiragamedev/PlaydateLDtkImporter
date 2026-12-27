@@ -33,9 +33,9 @@ else
 end
 
 
-player.create()
-game.init( "Level_0" )
+Player.create()
+Game.init( "Level_0" )
 
 function playdate.update()
-	game.update()
+	Game.update()
 end

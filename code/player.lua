@@ -1,110 +1,110 @@
-player = {}
+Player = {}
 
-function player.create()
-	player.sprite = playdate.graphics.sprite.new( playdate.graphics.image.new( "images/player") )
-	player.sprite:setCollideRect( 0,0, player.sprite:getSize() )
+function Player.create()
+	Player.sprite = playdate.graphics.sprite.new( playdate.graphics.image.new( "images/player") )
+	Player.sprite:setCollideRect( 0,0, Player.sprite:getSize() )
 end
 
-function player.init( ldtk_entity )
-	player.sprite:setZIndex( ldtk_entity.zIndex )
-	player.sprite:moveTo( ldtk_entity.position.x, ldtk_entity.position.y)
-	player.sprite:setCenter( ldtk_entity.center.x, ldtk_entity.center.y )
+function Player.init( ldtk_entity )
+	Player.sprite:setZIndex( ldtk_entity.zIndex )
+	Player.sprite:moveTo( ldtk_entity.position.x, ldtk_entity.position.y)
+	Player.sprite:setCenter( ldtk_entity.center.x, ldtk_entity.center.y )
 
-	player.isGrounded = false
-	player.justLanded = false
-	player.bangCeiling = false
-	player.groundedLast = 0
-	player.lastJumpPress = live.jump_buffer
-	player.jumpPressDuration = 0
+	Player.isGrounded = false
+	Player.justLanded = false
+	Player.bangCeiling = false
+	Player.groundedLast = 0
+	Player.lastJumpPress = Live.jump_buffer
+	Player.jumpPressDuration = 0
 
-	player.velocity = playdate.geometry.vector2D.new(0,0)
+	Player.velocity = playdate.geometry.vector2D.new(0,0)
 
-	player.sprite:setImageFlip( playdate.graphics.kImageUnflipped )
+	Player.sprite:setImageFlip( playdate.graphics.kImageUnflipped )
 end
 
-function player.update()
+function Player.update()
 	local dt = 1 / playdate.display.getRefreshRate()
 
 	-- Friction
-	if player.isGrounded then
+	if Player.isGrounded then
 		if not playdate.buttonIsPressed( playdate.kButtonLeft | playdate.kButtonRight ) then
-			player.velocity.dx = approach(player.velocity.dx, 0, live.player_ground_friction)
+			Player.velocity.dx = Approach(Player.velocity.dx, 0, Live.player_ground_friction)
 		end
-		player.velocity.dy = 0
+		Player.velocity.dy = 0
 	else
 		if not playdate.buttonIsPressed( playdate.kButtonLeft | playdate.kButtonRight ) then
-			player.velocity.dx = approach(player.velocity.dx, 0, live.player_air_friction)
+			Player.velocity.dx = Approach(Player.velocity.dx, 0, Live.player_air_friction)
 		end
 
-		if player.bangCeiling then
-			player.velocity.dy = 0
+		if Player.bangCeiling then
+			Player.velocity.dy = 0
 		end
 	end
 
 	-- move left/right
 	if playdate.buttonIsPressed( playdate.kButtonLeft ) then
-		player.velocity.dx = approach(player.velocity.dx, -live.player_speed, live.player_acc)
-		player.sprite:setImageFlip(playdate.graphics.kImageFlippedX)
+		Player.velocity.dx = Approach(Player.velocity.dx, -Live.player_speed, Live.player_acc)
+		Player.sprite:setImageFlip(playdate.graphics.kImageFlippedX)
 	end
 	if playdate.buttonIsPressed( playdate.kButtonRight ) then
-		player.velocity.dx = approach(player.velocity.dx, live.player_speed, live.player_acc)
-		player.sprite:setImageFlip(playdate.graphics.kImageUnflipped)
+		Player.velocity.dx = Approach(Player.velocity.dx, Live.player_speed, Live.player_acc)
+		Player.sprite:setImageFlip(playdate.graphics.kImageUnflipped)
 	end
 
 	-- Jump
-	player.groundedLast = player.groundedLast + dt
-	if player.isGrounded then
-		player.groundedLast = 0
+	Player.groundedLast = Player.groundedLast + dt
+	if Player.isGrounded then
+		Player.groundedLast = 0
 	end
 
-	player.lastJumpPress = player.lastJumpPress + dt
+	Player.lastJumpPress = Player.lastJumpPress + dt
 	if playdate.buttonJustPressed( playdate.kButtonA ) then
-		player.lastJumpPress = 0
+		Player.lastJumpPress = 0
 	end
 
-	if player.jumpPressDuration>0 then
+	if Player.jumpPressDuration>0 then
 		if playdate.buttonIsPressed( playdate.kButtonA ) then
-			player.velocity.dy = live.jump_velocity
-			player.jumpPressDuration = player.jumpPressDuration - dt
+			Player.velocity.dy = Live.jump_velocity
+			Player.jumpPressDuration = Player.jumpPressDuration - dt
 		else
-			player.jumpPressDuration = 0
+			Player.jumpPressDuration = 0
 		end
 	end
 
-	if player.lastJumpPress < live.jump_buffer and player.groundedLast < live.jump_grace then
-		player.velocity.dy = live.jump_velocity
-		player.isGrounded = false
+	if Player.lastJumpPress < Live.jump_buffer and Player.groundedLast < Live.jump_grace then
+		Player.velocity.dy = Live.jump_velocity
+		Player.isGrounded = false
 
-		player.lastJumpPress = live.jump_buffer
-		player.groundedLast = live.jump_grace
-		player.jumpPressDuration = live.jump_long_press
+		Player.lastJumpPress = Live.jump_buffer
+		Player.groundedLast = Live.jump_grace
+		Player.jumpPressDuration = Live.jump_long_press
 	end
 
 	-- Gravity	
-	if player.velocity.dy >= 0 then
-		player.velocity.dy = math.min( player.velocity.dy + live.gravity_down * dt, live.player_max_gravity)
+	if Player.velocity.dy >= 0 then
+		Player.velocity.dy = math.min( Player.velocity.dy + Live.gravity_down * dt, Live.player_max_gravity)
 	else
-		player.velocity.dy = player.velocity.dy + live.gravity_up * dt
+		Player.velocity.dy = Player.velocity.dy + Live.gravity_up * dt
 	end
 
-	local goalX = player.sprite.x + player.velocity.dx
-	local goalY = player.sprite.y + player.velocity.dy
+	local goalX = Player.sprite.x + Player.velocity.dx
+	local goalY = Player.sprite.y + Player.velocity.dy
 
-	local _, my = player.sprite:moveWithCollisions( player.sprite.x, goalY)
-	player.sprite:moveWithCollisions( goalX, player.sprite.y)
+	local _, my = Player.sprite:moveWithCollisions( Player.sprite.x, goalY)
+	Player.sprite:moveWithCollisions( goalX, Player.sprite.y)
 
-	local isGrounded = my~=goalY and player.velocity.dy>0
-	player.justLanded = isGrounded and not player.isGrounded
-	player.isGrounded = isGrounded
-	player.bangCeiling = my~=goalY and player.velocity.dy<0
+	local isGrounded = my~=goalY and Player.velocity.dy>0
+	Player.justLanded = isGrounded and not Player.isGrounded
+	Player.isGrounded = isGrounded
+	Player.bangCeiling = my~=goalY and Player.velocity.dy<0
 
 	-- check exit
-	local left = player.sprite.x
-	local right = player.sprite.x + player.sprite.width
+	local left = Player.sprite.x
+	local right = Player.sprite.x + Player.sprite.width
 	if left < 0 then
-		goto_level( LDtk.get_neighbours( game.level_name, "west" )[1], "West")
+		Game.goto_level( LDtk.get_neighbours( Game.level_name, "west" )[1], "West")
 	end
 	if right > 400  then
-		goto_level( LDtk.get_neighbours( game.level_name, "east" )[1], "East")
+		Game.goto_level( LDtk.get_neighbours( Game.level_name, "east" )[1], "East")
 	end
 end

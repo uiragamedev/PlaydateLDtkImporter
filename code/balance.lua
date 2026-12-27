@@ -1,4 +1,4 @@
-live = {
+Live = {
 	player_speed = 5,
 	player_acc = 1,
 	player_ground_friction = 0.8,
