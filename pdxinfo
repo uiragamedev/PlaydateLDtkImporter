@@ -2,4 +2,6 @@ name=LDtk Importer
 author=Nic Magnier
 description=Example for LDtk Importer
 bundleID=com.NicMagnier.LDtkImporter
+version=1.0
+buildNumber=1
 imagePath=
