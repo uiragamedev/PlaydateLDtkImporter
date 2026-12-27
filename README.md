@@ -23,7 +23,7 @@ import '../toyboxes/toyboxes.lua'
 
 #### Manually
 
-You first need to copy the file `Ldtk.lua` in your playdate project and to import it
+You first need to copy the file `LDtk.lua` in your playdate project and to import it
 
 ```lua
 import 'LDtk'
@@ -54,9 +54,15 @@ When you want to finally use a level in your game, you need to create the playda
 ```lua
 LDtk.create_tilemap( "TheFirstLevel" ) 
 ```
+If the level has several tile layers, this uses the top one. To use another layer, pass its name as the second argument.
+
+#### Flipped tiles
+Tilesets must be named like a Playdate image table: `mytileset-table-8-8.png`.
+
+If your level uses flipped tiles, you also need a second image next to it, named `flipped-mytileset-table-8-8.png`. It is twice as wide and twice as high: the right half is the tileset flipped horizontally, and the bottom half is flipped vertically. See `levels/tilesets/` for an example.
 
 #### Collisions
-You can also query the tiles using enum values you have setup in your Ldtk world using `LDtk.get_tileIDs()` but to generate collision the Playdate SDK requires tiles that are should by empty so `LDtk.get_empty_tileIDs() should be used instead.
+You can also query the tiles using enum values you have setup in your LDtk world using `LDtk.get_tileIDs()` but to generate collision the Playdate SDK requires the tiles that should be empty, so `LDtk.get_empty_tileIDs()` should be used instead.
 ```lua
 local tilemap = LDtk.create_tilemap( "TheFirstLevel", "gameplay_layer" ) 
 playdate.graphics.sprite.addWallSprites( tilemap, LDtk.get_empty_tileIDs( "TheFirstLevel", "Solid", "gameplay_layer") )
@@ -68,19 +74,52 @@ playdate.graphics.sprite.addWallSprites( tilemap, LDtk.get_empty_tileIDs( "TheFi
 ```lua
 for index, entity in ipairs( LDtk.get_entities( "TheFirstLevel" ) ) do
 	if entity.name=="Player" then
-		player.sprite:add()
-		player.init( entity )
+		Player.sprite:add()
+		Player.init( entity )
 	end
 end
 ```
 
+### Fast loading
+Parsing the .ldtk file can be slow on the device. To speed it up, export your levels as lua files and load those instead:
+
+1. In the simulator, load your world and export it. The files are saved in `LDtk_lua_levels`, in the save folder of your game (`PlaydateSDK/Disk/Data`).
+```lua
+LDtk.load( "MyWorld.ldtk" )
+LDtk.export_to_lua_files()
+```
+2. Copy the `LDtk_lua_levels` folder next to your .ldtk file in your project.
+3. On the device, pass `true` to load the exported files. If they are missing, the .ldtk file is loaded instead.
+```lua
+LDtk.load( "MyWorld.ldtk", true )
+```
+
+Export and copy the files again each time you change your levels. See `main.lua` for a full example.
+
+### Contributing
+Run the tests from the project root before sending a change:
+```console
+lua tests/ldtk_test.lua
+```
+
+### License
+MIT, see [LICENSE.txt](LICENSE.txt).
+
 ### Changelog
+
+#### version 1.08
+- `create_tilemap()` uses the top tile layer when no layer name is given (it was random before, so your game may look different)
+- Loading a second world no longer mixes its levels with the first
+- Fix exported lua levels when text contains quotes, line breaks or backslashes
+- Exporting no longer unloads levels that were already loaded
+- Support dots in .ldtk file names
+- Fix flipped tilesets in the project root
 
 #### version 1.07
 - Fix bug introduced in 1.06 where tileset would not load + code cleanup (Thank SquidGoDev)
 
 #### version 1.06
-- add property world_positon to entities (LDtk version 1.5.0)
+- add property world_position to entities (LDtk version 1.5.0)
 - add new neighbours option (back, front, northwest, northeast, southwest, southeast) (Thx jojomo96)
 
 #### version 1.05
